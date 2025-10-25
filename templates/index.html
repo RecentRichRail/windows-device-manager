@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Windows Device Manager</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 2rem; }
+      .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; max-width: 800px; }
+      .row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+      button { padding: 0.6rem 1rem; border-radius: 6px; border: 1px solid #888; background: #f6f6f6; cursor: pointer; }
+      button.danger { background: #ffe9e9; border-color: #d66; color: #900; }
+      .muted { color: #666; }
+      pre { background: #f8f8f8; padding: 0.5rem; border-radius: 6px; overflow: auto; }
+      input[type="password"], input[type="text"] { padding: 0.5rem; border-radius: 6px; border: 1px solid #bbb; min-width: 16rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Windows Device Manager</h1>
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <div><strong>Hostname:</strong> <span id="hostname">…</span></div>
+          <div><strong>OS:</strong> <span id="os">…</span></div>
+          <div><strong>Uptime:</strong> <span id="uptime">…</span></div>
+          <div><strong>CPU:</strong> <span id="cpu">…</span></div>
+          <div><strong>Memory:</strong> <span id="mem">…</span></div>
+          <div><strong>Version:</strong> <span id="version">…</span></div>
+        </div>
+        <div>
+          <label class="muted">API Key</label><br />
+          <input id="apiKey" type="password" placeholder="Enter API key" />
+          <button id="saveKey">Save</button>
+        </div>
+      </div>
+      <hr />
+      <div class="row">
+        <button id="refresh">Refresh Status</button>
+        <button id="update">Check & Update</button>
+        <button class="danger" id="reboot">Reboot</button>
+        <button class="danger" id="shutdown">Shutdown</button>
+      </div>
+      <p class="muted">Reboot/Shutdown require a valid API key if configured.</p>
+      <pre id="output" class="muted">Ready.</pre>
+    </div>
+
+    <script src="/static/main.js"></script>
+  </body>
+  </html>

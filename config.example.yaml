@@ -1,0 +1,19 @@
+server:
+  host: 0.0.0.0
+  port: 8080
+  debug: false
+  # The server reads API_KEY from environment first; this file is a fallback default.
+  api_key: "change-me"
+
+update:
+  enabled: true
+  # git or zip
+  method: git
+  # Set to your GitHub repo in the form owner/repo
+  repo: yourname/windows-device-manager
+  branch: main
+
+service:
+  name: WindowsDeviceManager
+  # auto | nssm | service (pywin32)
+  manager: auto
