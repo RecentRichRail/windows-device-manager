@@ -1,5 +1,6 @@
 import socket
 import threading
+import traceback
 
 try:
     import win32event
@@ -30,12 +31,29 @@ class FlaskService(win32serviceutil.ServiceFramework):  # type: ignore
         win32event.SetEvent(self.hWaitStop)  # type: ignore
 
     def SvcDoRun(self):
+        # Announce start pending to avoid 1053 during longer init
+        try:
+            self.ReportServiceStatus(win32service.SERVICE_START_PENDING)  # type: ignore
+        except Exception:
+            pass
+
         servicemanager.LogMsg(  # type: ignore
             servicemanager.EVENTLOG_INFORMATION_TYPE,  # type: ignore
             servicemanager.PYS_SERVICE_STARTED,  # type: ignore
             (self._svc_name_, ""),
         )
-        self.main()
+        try:
+            self.main()
+        except Exception as e:
+            try:
+                servicemanager.LogErrorMsg(f"Service main crashed: {e}\n{traceback.format_exc()}")  # type: ignore
+            except Exception:
+                pass
+            # Signal stop on failure
+            try:
+                self.ReportServiceStatus(win32service.SERVICE_STOPPED)  # type: ignore
+            except Exception:
+                pass
 
     def main(self):
         app = create_app()
@@ -44,10 +62,33 @@ class FlaskService(win32serviceutil.ServiceFramework):  # type: ignore
 
         # Note: For production services, consider waitress or a proper WSGI server.
         def run():
-            app.run(host=host, port=port, use_reloader=False)
+            try:
+                try:
+                    # Prefer a production WSGI server if available
+                    from waitress import serve  # type: ignore
+
+                    serve(app, host=host, port=port, threads=4)
+                except Exception:
+                    # Fallback to Flask's built-in server
+                    app.run(host=host, port=port, use_reloader=False)
+            except Exception as e:
+                try:
+                    servicemanager.LogErrorMsg(f"Web server crashed: {e}\n{traceback.format_exc()}")  # type: ignore
+                except Exception:
+                    pass
+                # Wake service stopper
+                try:
+                    win32event.SetEvent(self.hWaitStop)  # type: ignore
+                except Exception:
+                    pass
 
         self.thread = threading.Thread(target=run, daemon=True)
         self.thread.start()
+        # Report running once the thread is started
+        try:
+            self.ReportServiceStatus(win32service.SERVICE_RUNNING)  # type: ignore
+        except Exception:
+            pass
         win32event.WaitForSingleObject(self.hWaitStop, win32event.INFINITE)  # type: ignore
 
 
