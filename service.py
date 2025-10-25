@@ -16,6 +16,21 @@ except Exception as e:  # pragma: no cover - only available on Windows
 from app import create_app
 
 
+def _safe_log_info(message: str) -> None:
+    try:
+        if servicemanager is not None:
+            try:
+                servicemanager.LogInfoMsg(message)  # type: ignore
+            except Exception:
+                # Fallback to generic LogMsg signature if available
+                try:
+                    servicemanager.LogMsg(message)  # type: ignore
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+
 class FlaskService(win32serviceutil.ServiceFramework):  # type: ignore
     _svc_name_ = "WindowsDeviceManager"
     _svc_display_name_ = "Windows Device Manager"
@@ -36,17 +51,19 @@ class FlaskService(win32serviceutil.ServiceFramework):  # type: ignore
             self.ReportServiceStatus(win32service.SERVICE_START_PENDING)  # type: ignore
         except Exception:
             pass
-
-        servicemanager.LogMsg(  # type: ignore
-            servicemanager.EVENTLOG_INFORMATION_TYPE,  # type: ignore
-            servicemanager.PYS_SERVICE_STARTED,  # type: ignore
-            (self._svc_name_, ""),
-        )
+        try:
+            # Prefer a simple info message; some environments lack the event constants
+            _safe_log_info(f"{self._svc_display_name_} starting…")
+        except Exception:
+            pass
         try:
             self.main()
         except Exception as e:
             try:
-                servicemanager.LogErrorMsg(f"Service main crashed: {e}\n{traceback.format_exc()}")  # type: ignore
+                if servicemanager is not None:
+                    servicemanager.LogErrorMsg(  # type: ignore
+                        f"Service main crashed: {e}\n{traceback.format_exc()}"
+                    )
             except Exception:
                 pass
             # Signal stop on failure
@@ -73,7 +90,10 @@ class FlaskService(win32serviceutil.ServiceFramework):  # type: ignore
                     app.run(host=host, port=port, use_reloader=False)
             except Exception as e:
                 try:
-                    servicemanager.LogErrorMsg(f"Web server crashed: {e}\n{traceback.format_exc()}")  # type: ignore
+                    if servicemanager is not None:
+                        servicemanager.LogErrorMsg(  # type: ignore
+                            f"Web server crashed: {e}\n{traceback.format_exc()}"
+                        )
                 except Exception:
                     pass
                 # Wake service stopper
